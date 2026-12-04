@@ -41,6 +41,8 @@ FORBIDDEN_AI_PACKAGES = frozenset(
     }
 )
 
+FORBIDDEN_CV2_SUBMODULES = frozenset({"dnn", "ml"})
+
 
 def _normalize_dist_name(requirement: str) -> str:
     """Extract and normalize the distribution name from a PEP 508 requirement."""
@@ -61,6 +63,23 @@ def _extract_attr_chain(node: ast.AST) -> list[str]:
         parts.append(current.id)
     parts.reverse()
     return parts
+
+
+def _collect_cv2_aliases(tree: ast.AST) -> set[str]:
+    """First AST pass: collect all local names bound to the cv2 module."""
+    aliases: set[str] = {"cv2"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "cv2" and alias.asname:
+                    aliases.add(alias.asname)
+    return aliases
+
+
+def _is_forbidden_cv2_module(module_name: str) -> bool:
+    """Check whether a dotted module path targets cv2.dnn or cv2.ml."""
+    parts = module_name.lower().split(".")
+    return len(parts) >= 2 and parts[0] == "cv2" and parts[1] in FORBIDDEN_CV2_SUBMODULES
 
 
 def test_package_import_and_version() -> None:
@@ -104,6 +123,12 @@ def test_zero_ai_dependencies_and_imports() -> None:
     all_requirements: list[str] = list(project.get("dependencies", []))
     for group_reqs in project.get("optional-dependencies", {}).values():
         all_requirements.extend(group_reqs)
+    for group_items in pyproject_data.get("dependency-groups", {}).values():
+        for item in group_items:
+            if isinstance(item, str):
+                all_requirements.append(item)
+    build_system = pyproject_data.get("build-system", {})
+    all_requirements.extend(build_system.get("requires", []))
 
     forbidden_normalized = {name.replace("_", "-") for name in FORBIDDEN_AI_PACKAGES}
     dep_violations: list[str] = []
@@ -123,8 +148,10 @@ def test_zero_ai_dependencies_and_imports() -> None:
         tree = ast.parse(source, filename=str(py_file))
         rel_path = py_file.relative_to(REPO_ROOT)
 
-        cv2_aliases: set[str] = {"cv2"}
+        # Pass 1: gather all aliases of cv2 before checking attribute/getattr accesses
+        cv2_aliases = _collect_cv2_aliases(tree)
 
+        # Pass 2: audit imports, attribute accesses, and dynamic imports
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -133,9 +160,7 @@ def test_zero_ai_dependencies_and_imports() -> None:
                         ast_violations.append(
                             f"{rel_path}:{node.lineno}: forbidden import '{alias.name}'"
                         )
-                    if alias.name == "cv2" and alias.asname:
-                        cv2_aliases.add(alias.asname)
-                    if alias.name == "cv2.dnn" or alias.name.startswith("cv2.dnn."):
+                    if _is_forbidden_cv2_module(alias.name):
                         ast_violations.append(
                             f"{rel_path}:{node.lineno}: forbidden import '{alias.name}'"
                         )
@@ -147,31 +172,43 @@ def test_zero_ai_dependencies_and_imports() -> None:
                     ast_violations.append(
                         f"{rel_path}:{node.lineno}: forbidden import from '{node.module}'"
                     )
-                if module_name == "cv2.dnn" or module_name.startswith("cv2.dnn."):
+                if _is_forbidden_cv2_module(module_name):
                     ast_violations.append(
                         f"{rel_path}:{node.lineno}: forbidden import from '{node.module}'"
                     )
                 if module_name == "cv2":
                     for alias in node.names:
-                        if alias.name == "dnn":
+                        if alias.name.lower() in FORBIDDEN_CV2_SUBMODULES:
                             ast_violations.append(
-                                f"{rel_path}:{node.lineno}: forbidden 'from cv2 import dnn'"
+                                f"{rel_path}:{node.lineno}: forbidden 'from cv2 import {alias.name}'"
                             )
 
             elif isinstance(node, ast.Attribute):
                 chain = _extract_attr_chain(node)
-                if len(chain) >= 2 and chain[0] in cv2_aliases and chain[1] == "dnn":
+                if (
+                    len(chain) >= 2
+                    and chain[0] in cv2_aliases
+                    and chain[1].lower() in FORBIDDEN_CV2_SUBMODULES
+                ):
                     ast_violations.append(
                         f"{rel_path}:{node.lineno}: forbidden attribute access '{'.'.join(chain)}'"
                     )
 
             elif isinstance(node, ast.Call):
                 func_chain = _extract_attr_chain(node.func)
-                if func_chain in (["importlib", "import_module"], ["import_module"], ["__import__"]):
-                    if node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str):
+                if func_chain in (
+                    ["importlib", "import_module"],
+                    ["import_module"],
+                    ["__import__"],
+                ):
+                    if (
+                        node.args
+                        and isinstance(node.args[0], ast.Constant)
+                        and isinstance(node.args[0].value, str)
+                    ):
                         target = node.args[0].value.lower()
                         target_root = target.split(".")[0]
-                        if target_root in FORBIDDEN_AI_PACKAGES or target == "cv2.dnn" or target.startswith("cv2.dnn."):
+                        if target_root in FORBIDDEN_AI_PACKAGES or _is_forbidden_cv2_module(target):
                             ast_violations.append(
                                 f"{rel_path}:{node.lineno}: forbidden dynamic import '{target}'"
                             )
@@ -181,10 +218,11 @@ def test_zero_ai_dependencies_and_imports() -> None:
                         obj_chain
                         and obj_chain[0] in cv2_aliases
                         and isinstance(node.args[1], ast.Constant)
-                        and node.args[1].value == "dnn"
+                        and isinstance(node.args[1].value, str)
+                        and node.args[1].value.lower() in FORBIDDEN_CV2_SUBMODULES
                     ):
                         ast_violations.append(
-                            f"{rel_path}:{node.lineno}: forbidden getattr(cv2, 'dnn')"
+                            f"{rel_path}:{node.lineno}: forbidden getattr(cv2, '{node.args[1].value}')"
                         )
 
-    assert not ast_violations, f"Forbidden AI/ML imports or cv2.dnn usage found: {ast_violations}"
+    assert not ast_violations, f"Forbidden AI/ML imports or cv2.dnn/cv2.ml usage found: {ast_violations}"
