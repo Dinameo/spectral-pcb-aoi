@@ -9,7 +9,7 @@
 ![Pytest 19 passed](https://img.shields.io/badge/Pytest-19_passed-16A34A?style=flat-square&logo=pytest&logoColor=white)
 ![Datasets MIT / CC BY-NC-SA 4.0](https://img.shields.io/badge/Datasets-MIT_%2F_CC_BY--NC--SA_4.0-4B5563?style=flat-square)
 
-[Tổng quan](#tong-quan) · [Demo Trực quan](#demo-truc-quan) · [Kiến trúc & Toán học](#kien-truc-va-toan-hoc) · [Cài đặt & Quickstart](#cai-dat-va-quickstart) · [Tham chiếu CLI](#tham-chieu-cli) · [Thực nghiệm & Ablation](#thuc-nghiem-va-ablation) · [Cấu trúc Thư mục](#cau-truc-thu-muc) · [Dữ liệu & Trích dẫn](#du-lieu-va-trich-dan)
+[Demo Trực quan](#demo-truc-quan) · [Tổng quan](#tong-quan) · [Kiến trúc & Toán học](#kien-truc-va-toan-hoc) · [Cài đặt & Quickstart](#cai-dat-va-quickstart) · [Tham chiếu CLI](#tham-chieu-cli) · [Thực nghiệm & Ablation](#thuc-nghiem-va-ablation) · [Cấu trúc Thư mục](#cau-truc-thu-muc) · [Dữ liệu & Trích dẫn](#du-lieu-va-trich-dan)
 
 </div>
 
@@ -20,11 +20,11 @@
 
 ### 1. Phát hiện & Phân loại 6 lớp lỗi trên Mạch in Thật (`DeepPCB` — Cấu hình `A3`)
 ![Kết quả phát hiện và phân loại 6 lớp lỗi PCB trên ảnh thật DeepPCB](docs/assets/deeppcb_real_contact_sheet.png)
-*Kết quả đối sánh trên tập mạch in thực tế **DeepPCB** (`24` cặp ảnh, `141` GT boxes): cấu hình **`A3`** đạt **`Box Recall = 1.0`** (`141/141` lỗi thật), **`Box F1 = 0.7194`**, **`Pixel Precision in GT = 0.8086`**, **`6-Class Accuracy = 0.617`** (thuần hình học–tô-pô) và **`Clean Image FPR = 0.0`** trên bo mạch sạch.*
+> Kết quả đối sánh trên tập mạch in thực tế **DeepPCB** (`24` cặp ảnh, `141` GT boxes): cấu hình **`A3`** đạt **`Box Recall = 1.0`** (`141/141` lỗi thật), **`Box F1 = 0.7194`**, **`Pixel Precision in GT = 0.8086`**, **`6-Class Accuracy = 0.617`** (thuần hình học–tô-pô) và **`Clean Image FPR = 0.0`** trên bo mạch sạch.
 
 ### 2. Lọc phổ 2D FFT Symmetric Gaussian Notch trên Bề mặt Tuần hoàn (Không cần Ảnh mẫu — Cấu hình `B2`)
 ![Minh họa quy trình lọc phổ 2D FFT Symmetric Gaussian Notch](docs/assets/fft_notch_spectrum_walkthrough.png)
-*Quy trình khử nền tuần hoàn không cần ảnh tham chiếu (`B2`): đệm phản xạ + cửa sổ 2D Tukey $\rightarrow$ phát hiện tự động các đỉnh phổ tuần hoàn (bảo vệ đĩa DC) $\rightarrow$ áp mặt nạ `Symmetric Gaussian Notch Reject` $\rightarrow$ tái tạo ảnh dư bằng `2D IFFT` để cô lập dị vật.*
+> Quy trình khử nền tuần hoàn không cần ảnh tham chiếu (`B2`): đệm phản xạ + cửa sổ 2D Tukey → phát hiện tự động các đỉnh phổ tuần hoàn (bảo vệ đĩa DC) → áp mặt nạ `Symmetric Gaussian Notch Reject` → tái tạo ảnh dư bằng `2D IFFT` để cô lập dị vật.
 
 ---
 
@@ -79,7 +79,10 @@ flowchart TD
 4. **Lọc phổ 2D FFT Symmetric Gaussian Notch (`periodic_fft_aoi.py`):**
    - Đệm phản xạ `BORDER_REFLECT_101` kết hợp cửa sổ `2D Tukey` (dải phẳng `1.0` phủ trọn ảnh gốc) giúp chống rò phổ biên mà không làm suy hao lỗi sát viền.
    - Với mỗi cặp đỉnh phổ tuần hoàn đối xứng $(u_k, v_k)$ và $(-u_k, -v_k)$ phát hiện tự động ngoài đĩa DC, áp mặt nạ triệt:
-     $$H_{\text{notch}}(u, v) = \prod_{k} \left(1 - \exp\left(-\frac{(u - u_k)^2 + (v - v_k)^2}{2\sigma_k^2}\right)\right)\left(1 - \exp\left(-\frac{(u + u_k)^2 + (v + v_k)^2}{2\sigma_k^2}\right)\right)$$
+
+     $$
+     H_{\text{notch}}(u, v) = \prod_{k} \left(1 - \exp\left(-\frac{(u - u_k)^2 + (v - v_k)^2}{2\sigma_k^2}\right)\right)\left(1 - \exp\left(-\frac{(u + u_k)^2 + (v + v_k)^2}{2\sigma_k^2}\right)\right)
+     $$
    - Tái tạo không gian bằng `2D IFFT`, tính bản đồ năng lượng cục bộ RMS và phân ngưỡng `MAD`.
 
 ---
