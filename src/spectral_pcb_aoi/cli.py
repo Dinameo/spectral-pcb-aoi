@@ -11,6 +11,7 @@ import cv2
 import numpy as np
 
 from spectral_pcb_aoi import __version__
+from spectral_pcb_aoi.eval import run_full_evaluation
 from spectral_pcb_aoi.pcb_reference_aoi import inspect_pcb_reference
 from spectral_pcb_aoi.periodic_fft_aoi import inspect_periodic_surface
 from spectral_pcb_aoi.synthetic import save_synthetic_dataset
@@ -93,16 +94,22 @@ def build_parser() -> argparse.ArgumentParser:
 
     eval_parser = subparsers.add_parser(
         "evaluate",
-        help="Evaluate inspection accuracy and ablation metrics on synthetic or real datasets (Phase 4).",
+        help="Evaluate inspection accuracy and ablation metrics on synthetic and real datasets.",
     )
     eval_parser.add_argument(
-        "--dataset-dir",
-        help="Path to dataset directory containing images and ground-truth masks.",
+        "--data-root",
+        default="data/real_datasets",
+        help="Path to downloaded real datasets directory (DeepPCB + MVTec grid).",
     )
     eval_parser.add_argument(
-        "--output-json",
-        default="outputs/eval_report.json",
-        help="Path to save the quantitative evaluation report.",
+        "--output-dir",
+        default="docs/benchmarks",
+        help="Directory to write eval_summary.json, pcb_ablation.csv, and periodic_ablation.csv.",
+    )
+    eval_parser.add_argument(
+        "--synthetic-only",
+        action="store_true",
+        help="Run only the synthetic benchmark without requiring downloaded real datasets.",
     )
 
     return parser
@@ -206,10 +213,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _cmd_generate_synthetic(args)
     if args.command == "inspect":
         return _cmd_inspect(args)
+    if args.command == "evaluate":
+        summary = run_full_evaluation(
+            data_root=args.data_root,
+            output_dir=args.output_dir,
+            include_real=not args.synthetic_only,
+        )
+        print(json.dumps(summary, indent=2))
+        return 0
 
-    print(
-        f"Command '{args.command}' is scaffolded and will be expanded in Phase 4."
-    )
     return 0
 
 

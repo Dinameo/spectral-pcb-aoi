@@ -234,9 +234,13 @@ def inspect_pcb_reference(
     )
     valid_mask = alignment.valid_mask
 
-    # Binary golden copper mask for topological classification
+    # Binary golden copper mask & automatic polarity detection (bright copper vs dark copper e.g. DeepPCB)
     _, temp_bin_u8 = cv2.threshold(temp_u8, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
     temp_bin = temp_bin_u8 > 0
+    # Substrate normally occupies >50% of board area; if >50% of template is bright, copper is dark
+    copper_is_dark = float(np.mean(temp_bin[valid_mask])) > 0.50 if np.any(valid_mask) else float(np.mean(temp_bin)) > 0.50
+    if copper_is_dark:
+        temp_bin = ~temp_bin
 
     if cfg in ("A1", "A2"):
         # Unsigned direct absolute difference + global Otsu (no illumination norm, no Top-Hat)
@@ -280,7 +284,8 @@ def inspect_pcb_reference(
         sigma=illumination_sigma,
     )
 
-    signed_diff = (norm_test - temp_u8.astype(np.float32)) * valid_mask.astype(np.float32)
+    polarity_sign = -1.0 if copper_is_dark else 1.0
+    signed_diff = polarity_sign * (norm_test - temp_u8.astype(np.float32)) * valid_mask.astype(np.float32)
     d_pos = np.maximum(signed_diff, 0.0)
     d_neg = np.maximum(-signed_diff, 0.0)
 

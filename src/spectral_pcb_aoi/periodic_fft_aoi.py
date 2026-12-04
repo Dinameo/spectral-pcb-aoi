@@ -7,7 +7,7 @@ import time
 
 import cv2
 import numpy as np
-from scipy.ndimage import maximum_filter, median_filter
+from scipy.ndimage import maximum_filter
 from scipy.signal.windows import hann, tukey
 
 from spectral_pcb_aoi.baseline import ConnectedComponent, run_periodic_baseline_b1
@@ -73,7 +73,13 @@ def detect_periodic_spectral_peaks(
     u0, v0 = h // 2, w // 2
     r_dc = float(dc_radius) if dc_radius is not None else max(10.0, 0.03 * min(h, w))
 
-    bg = median_filter(log_spectrum, size=int(median_size))
+    k_med = max(3, int(median_size) | 1)
+    s_min = float(np.min(log_spectrum))
+    s_max = float(np.max(log_spectrum))
+    s_span = max(s_max - s_min, 1e-6)
+    spec_u8 = np.clip(((log_spectrum - s_min) / s_span) * 255.0, 0.0, 255.0).astype(np.uint8)
+    bg_u8 = cv2.medianBlur(spec_u8, k_med)
+    bg = (bg_u8.astype(np.float32) / 255.0) * s_span + s_min
     res = log_spectrum - bg
 
     uu, vv = np.ogrid[:h, :w]
@@ -109,24 +115,29 @@ def build_symmetric_gaussian_notch_filter(
     peaks: list[tuple[int, int]],
     notch_radius: float = 6.0,
 ) -> np.ndarray:
-    """Build a conjugate-symmetric 2D Gaussian Notch Reject Filter H_NR(u, v)."""
+    """Build a conjugate-symmetric 2D Gaussian Notch Reject Filter H_NR(u, v) via local ROI stamping."""
     h, w = int(shape[0]), int(shape[1])
     u0, v0 = h // 2, w // 2
     H_nr = np.ones((h, w), dtype=np.float32)
     if not peaks:
         return H_nr
 
-    uu = np.arange(h, dtype=np.float32)[:, None]
-    vv = np.arange(w, dtype=np.float32)[None, :]
-    two_d0_sq = 2.0 * float(notch_radius) ** 2
+    d0 = float(notch_radius)
+    two_d0_sq = 2.0 * d0 * d0
+    span = int(np.ceil(4.0 * d0))
 
     for uk, vk in peaks:
-        d_pos_sq = (uu - float(uk)) ** 2 + (vv - float(vk)) ** 2
-        u_sym = 2 * u0 - uk
-        v_sym = 2 * v0 - vk
-        d_neg_sq = (uu - float(u_sym)) ** 2 + (vv - float(v_sym)) ** 2
-
-        H_nr *= (1.0 - np.exp(-d_pos_sq / two_d0_sq)) * (1.0 - np.exp(-d_neg_sq / two_d0_sq))
+        for cu, cv in ((uk, vk), (2 * u0 - uk, 2 * v0 - vk)):
+            u1 = max(0, cu - span)
+            u2 = min(h, cu + span + 1)
+            v1 = max(0, cv - span)
+            v2 = min(w, cv + span + 1)
+            if u1 >= u2 or v1 >= v2:
+                continue
+            uu = np.arange(u1, u2, dtype=np.float32)[:, None] - float(cu)
+            vv = np.arange(v1, v2, dtype=np.float32)[None, :] - float(cv)
+            d_sq = uu * uu + vv * vv
+            H_nr[u1:u2, v1:v2] *= 1.0 - np.exp(-d_sq / two_d0_sq)
 
     return H_nr
 

@@ -1,0 +1,5 @@
+dataset,config,pixel_iou,pixel_dice_f1,pixel_precision,pixel_recall,clean_pixel_fpr,clean_image_fpr,runtime_ms
+synthetic_periodic,B1,0.0,0.0,0.0,0.0,0.0,0.0,12.03
+synthetic_periodic,B2,0.5772,0.7318,0.5934,0.9548,0.0,0.0,129.81
+real_mvtec_grid,B1,0.004,0.0077,0.2046,0.0041,2.1e-05,0.1667,39.03
+real_mvtec_grid,B2,0.0222,0.0359,0.1043,0.0226,0.000477,0.25,636.61

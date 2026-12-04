@@ -1,0 +1,155 @@
+{
+  "synthetic": {
+    "pcb": {
+      "A1": {
+        "num_defected": 6,
+        "num_clean": 6,
+        "align_rmse_px": 0.4696,
+        "pixel_iou": 0.9653,
+        "pixel_dice_f1": 0.9813,
+        "pixel_precision": 0.9715,
+        "pixel_recall": 0.9927,
+        "clean_pixel_fpr": 0.285231,
+        "clean_image_fpr": 1.0,
+        "six_class_accuracy": 0.0,
+        "runtime_ms": 35.48
+      },
+      "A2": {
+        "num_defected": 6,
+        "num_clean": 6,
+        "align_rmse_px": 0.1879,
+        "pixel_iou": 0.9967,
+        "pixel_dice_f1": 0.9983,
+        "pixel_precision": 0.9997,
+        "pixel_recall": 0.997,
+        "clean_pixel_fpr": 0.324937,
+        "clean_image_fpr": 1.0,
+        "six_class_accuracy": 0.0,
+        "runtime_ms": 91.93
+      },
+      "A3": {
+        "num_defected": 6,
+        "num_clean": 6,
+        "align_rmse_px": 0.1879,
+        "pixel_iou": 0.9736,
+        "pixel_dice_f1": 0.9866,
+        "pixel_precision": 0.9953,
+        "pixel_recall": 0.9781,
+        "clean_pixel_fpr": 0.0,
+        "clean_image_fpr": 0.0,
+        "six_class_accuracy": 1.0,
+        "runtime_ms": 342.03
+      }
+    },
+    "periodic": {
+      "B1": {
+        "num_defected": 6,
+        "num_clean": 6,
+        "pixel_iou": 0.0,
+        "pixel_dice_f1": 0.0,
+        "pixel_precision": 0.0,
+        "pixel_recall": 0.0,
+        "clean_pixel_fpr": 0.0,
+        "clean_image_fpr": 0.0,
+        "runtime_ms": 12.03
+      },
+      "B2": {
+        "num_defected": 6,
+        "num_clean": 6,
+        "pixel_iou": 0.5772,
+        "pixel_dice_f1": 0.7318,
+        "pixel_precision": 0.5934,
+        "pixel_recall": 0.9548,
+        "clean_pixel_fpr": 0.0,
+        "clean_image_fpr": 0.0,
+        "runtime_ms": 129.81
+      }
+    }
+  },
+  "real_dataset_provenance": {
+    "total_images": 80,
+    "unique_image_sha256_count": 80,
+    "all_images_unique_sha256": true,
+    "deeppcb_pairs": 24,
+    "deeppcb_license": "MIT License",
+    "mvtec_grid_good": 12,
+    "mvtec_grid_defective": 20,
+    "mvtec_grid_license": "CC BY-NC-SA 4.0"
+  },
+  "deeppcb": {
+    "A1": {
+      "num_pairs": 24,
+      "num_gt_boxes": 141,
+      "box_tp": 135,
+      "box_fp": 1994,
+      "box_fn": 6,
+      "box_precision": 0.0634,
+      "box_recall": 0.9574,
+      "box_f1": 0.1189,
+      "pixel_precision_in_gt_boxes": 0.1387,
+      "six_class_accuracy": 0.0,
+      "semi_synth_align_rmse_px": 3.6927,
+      "clean_pixel_fpr": 0.014378,
+      "clean_image_fpr": 0.9167,
+      "runtime_ms": 53.1
+    },
+    "A2": {
+      "num_pairs": 24,
+      "num_gt_boxes": 141,
+      "box_tp": 138,
+      "box_fp": 2019,
+      "box_fn": 3,
+      "box_precision": 0.064,
+      "box_recall": 0.9787,
+      "box_f1": 0.1201,
+      "pixel_precision_in_gt_boxes": 0.1725,
+      "six_class_accuracy": 0.0,
+      "semi_synth_align_rmse_px": 0.2177,
+      "clean_pixel_fpr": 0.145303,
+      "clean_image_fpr": 1.0,
+      "runtime_ms": 237.19
+    },
+    "A3": {
+      "num_pairs": 24,
+      "num_gt_boxes": 141,
+      "box_tp": 141,
+      "box_fp": 110,
+      "box_fn": 0,
+      "box_precision": 0.5618,
+      "box_recall": 1.0,
+      "box_f1": 0.7194,
+      "pixel_precision_in_gt_boxes": 0.8086,
+      "six_class_accuracy": 0.617,
+      "semi_synth_align_rmse_px": 0.2177,
+      "clean_pixel_fpr": 0.0,
+      "clean_image_fpr": 0.0,
+      "runtime_ms": 590.37
+    }
+  },
+  "mvtec_grid": {
+    "B1": {
+      "num_defective": 20,
+      "num_good": 12,
+      "pixel_iou": 0.004,
+      "pixel_dice_f1": 0.0077,
+      "pixel_precision": 0.2046,
+      "pixel_recall": 0.0041,
+      "image_defect_recall": 0.25,
+      "clean_pixel_fpr": 2.1e-05,
+      "clean_image_fpr": 0.1667,
+      "runtime_ms": 39.03
+    },
+    "B2": {
+      "num_defective": 20,
+      "num_good": 12,
+      "pixel_iou": 0.0222,
+      "pixel_dice_f1": 0.0359,
+      "pixel_precision": 0.1043,
+      "pixel_recall": 0.0226,
+      "image_defect_recall": 0.15,
+      "clean_pixel_fpr": 0.000477,
+      "clean_image_fpr": 0.25,
+      "runtime_ms": 636.61
+    }
+  }
+}
