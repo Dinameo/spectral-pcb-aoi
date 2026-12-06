@@ -2,6 +2,8 @@
 
 Tài liệu này mô tả chi tiết lộ trình triển khai, kiến trúc phân rã module và tiêu chí nghiệm thu định lượng cho dự án **spectral-pcb-aoi** — hệ thống kiểm tra lỗi mạch in (PCB) & bề mặt hoa văn chu kỳ sử dụng **100% Thị giác máy tính cổ điển & Xử lý tín hiệu 2D (0% AI/ML/DL)**.
 
+> **Ghi chú:** Đây là tài liệu kế hoạch gốc lập từ Pha 1; phân rã module ở mục 2 là dự kiến ban đầu. Cấu trúc module phát hành thực tế (ví dụ `alignment.py`, `pcb_reference_aoi.py`, `periodic_fft_aoi.py`) xem tại [`README.md`](../README.md#cau-truc-thu-muc).
+
 ---
 
 ## 1. Quy ước Nhánh Git & Checkpoint

@@ -72,18 +72,19 @@ flowchart TD
 1. **Căn chỉnh hình học Sub-pixel (`alignment.py`):**
    - Khởi tạo phép biến đổi thô bằng `ORB + RANSAC`, sau đó tinh chỉnh đa tỷ lệ trên tháp Gaussian bằng `cv2.findTransformECC` (tối ưu hệ số tương quan nâng cao ECC). Sai số góc ảnh đạt `< 0.25 px` (`0.1879 px` trên Synthetic, `0.2177 px` trên DeepPCB), kết hợp co biên vùng hợp lệ `Valid ROI` $\ge 5\text{ px}$ để triệt tiêu nhiễu mép warp.
 2. **Chuẩn hóa chiếu sáng & Hình thái học có dấu (`illumination.py`, `pcb_reference_aoi.py`):**
-   - Áp dụng *Local Mean/Std Matching* và *Morphological Background Division*, tự động nhận diện cực tính đồng tối/sáng (tương thích cả PCB đồng sáng/nền tối lẫn DeepPCB mạch đen/nền trắng).
-   - Tách riêng kênh thừa đồng ($I_{\text{excess}} = \max(0, I_{\text{aligned}} - I_{\text{ref}})$) và thiếu đồng ($I_{\text{deficit}} = \max(0, I_{\text{ref}} - I_{\text{aligned}})$), lọc nhiễu viền bằng `Opening`, `White Top-Hat`, `Black-Hat`, rồi phân ngưỡng kết hợp `MAD` và `Gated Otsu`.
+   - Áp dụng *Local Mean/Std Matching* và *Morphological Background Division*, rồi tự động nhận diện cực tính đồng tối/sáng thành hệ số cực tính $s _ {\text{pol}} \in \lbrace +1, -1 \rbrace$: bằng `+1` khi đồng sáng trên nền tối, bằng `-1` khi đồng tối trên nền sáng (như DeepPCB mạch đen/nền trắng).
+   - Đặt $\Delta I = s _ {\text{pol}} \cdot (I _ {\text{norm}} - I _ {\text{ref}}) \cdot M _ {\text{valid}}$, trong đó $I _ {\text{norm}}$ là ảnh kiểm tra đã căn chỉnh và chuẩn hóa sáng, $I _ {\text{ref}}$ là ảnh mẫu, $M _ {\text{valid}}$ là mặt nạ `Valid ROI`. Tách riêng kênh thừa đồng $I _ {\text{excess}} = \max(0, \Delta I)$ và kênh thiếu đồng $I _ {\text{deficit}} = \max(0, -\Delta I)$, lọc nhiễu viền bằng `Opening`, `White Top-Hat`, `Black-Hat`, rồi phân ngưỡng kết hợp `MAD` và `Gated Otsu`.
 3. **Phân loại 6 lớp lỗi PCB không dùng ML (`pcb_reference_aoi.py`):**
-   - Phân biệt `open`, `short`, `mousebite`, `spur`, `spurious_copper`, `pinhole` dựa trên bất biến tô-pô $\Delta N_{\text{cc}}$ (biến thiên số thành phần liên thông của mạch đồng khi đóng/mở vùng lỗi), tỷ lệ chồng lấp biên đồng và độ tròn hình học (*circularity*).
+   - Phân biệt `open`, `short`, `mousebite`, `spur`, `spurious_copper`, `pinhole` dựa trên bất biến tô-pô $\Delta N _ {\text{cc}}$ (biến thiên số thành phần liên thông của mạch đồng mẫu khi cộng vùng lỗi kênh thừa hoặc trừ vùng lỗi kênh thiếu), tỷ lệ chồng lấp biên đồng và độ tròn hình học (*circularity*).
 4. **Lọc phổ 2D FFT Symmetric Gaussian Notch (`periodic_fft_aoi.py`):**
    - Đệm phản xạ `BORDER_REFLECT_101` kết hợp cửa sổ `2D Tukey` (dải phẳng `1.0` phủ trọn ảnh gốc) giúp chống rò phổ biên mà không làm suy hao lỗi sát viền.
-   - Với mỗi cặp đỉnh phổ tuần hoàn đối xứng $(u_k, v_k)$ và $(-u_k, -v_k)$ phát hiện tự động ngoài đĩa DC, áp mặt nạ triệt:
+   - Quy ước tọa độ: phổ sau `fftshift` có kích thước bằng ảnh đã đệm $H' \times W'$; gốc $(0, 0)$ của hệ tọa độ tần số $(u, v)$ đặt tại tâm DC, ứng với chỉ số $(u _ 0, v _ 0) = (\lfloor H'/2 \rfloor, \lfloor W'/2 \rfloor)$ trên mảng phổ. Với mỗi cặp đỉnh phổ tuần hoàn đối xứng liên hợp $(u _ k, v _ k)$ và $(-u _ k, -v _ k)$ phát hiện tự động ngoài đĩa DC, áp mặt nạ triệt Gaussian với bán kính toàn cục $D _ 0$ (tham số `notch_radius`):
 
-     $$
-     H_{\text{notch}}(u, v) = \prod_{k} \left(1 - \exp\left(-\frac{(u - u_k)^2 + (v - v_k)^2}{2\sigma_k^2}\right)\right)\left(1 - \exp\left(-\frac{(u + u_k)^2 + (v + v_k)^2}{2\sigma_k^2}\right)\right)
-     $$
-   - Tái tạo không gian bằng `2D IFFT`, tính bản đồ năng lượng cục bộ RMS và phân ngưỡng `MAD`.
+$$
+H _ {\text{notch}}(u, v) = \prod _ {k} \left(1 - \exp\left(-\frac{(u - u _ k)^2 + (v - v _ k)^2}{2 D _ 0^2}\right)\right)\left(1 - \exp\left(-\frac{(u + u _ k)^2 + (v + v _ k)^2}{2 D _ 0^2}\right)\right)
+$$
+
+Phổ đã nhân mặt nạ được tái tạo về miền không gian bằng `2D IFFT` và cắt bỏ vùng đệm; ảnh dư thu được dùng để tính bản đồ năng lượng RMS cục bộ, rồi phân ngưỡng `MAD` kết hợp hình thái học để khoanh vùng dị vật.
 
 ---
 

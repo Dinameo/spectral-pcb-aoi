@@ -24,13 +24,13 @@ Script [`scripts/download_real_datasets.py`](../scripts/download_real_datasets.p
 
 1. **Synthetic PCB & Synthetic Periodic / MVTec `grid` (Pixel-level Ground Truth):**
    - Tính trực tiếp `Pixel IoU`, `Pixel Dice/F1`, `Pixel Precision`, `Pixel Recall`, `Clean Pixel FPR` và `Clean Image FPR` (tỷ lệ ảnh sạch bị báo lỗi giả).
-   - `Alignment Corner RMSE (px)`: Sai số RMS (đơn vị điểm ảnh) trên 4 góc ảnh giữa ma trận $H_{\text{est}}$ và $H_{\text{gt}}$.
+   - `Alignment Corner RMSE (px)`: Căn trung bình bình phương (đơn vị điểm ảnh) của khoảng cách Euclid giữa vị trí 4 góc ảnh $p _ i$ (`(0, 0)`, `(W-1, 0)`, `(W-1, H-1)`, `(0, H-1)`) khi chiếu qua $H _ {\text{est}}$ và khi chiếu qua $H _ {\text{gt}}$ (cùng chiều ánh xạ, sau khi chia tọa độ thuần nhất): $\mathrm{RMSE} = \sqrt{\frac{1}{4} \sum _ {i=1}^{4} \lVert H _ {\text{est}}(p _ i) - H _ {\text{gt}}(p _ i) \rVert _ 2^2}$.
 2. **Real DeepPCB (Box-level Ground Truth):**
    - Vì DeepPCB cung cấp nhãn dạng bounding boxes `(x1, y1, x2, y2, class_id)` thay vì pixel mask, hệ thống đánh giá minh bạch theo 4 nhóm chỉ số:
      - **Box-level Detection (`Box Precision`, `Box Recall`, `Box F1`):** Khớp 1-1 tham lam giữa các thành phần lỗi dự đoán và GT box theo tiêu chí `Box IoU >= 0.10` hoặc tâm vùng dự đoán nằm trong GT box (đệm dung sai `4 px`).
      - **`Pixel Precision in GT Boxes`:** Tỷ lệ pixel báo lỗi nằm trong hợp các GT box trên tổng số pixel báo lỗi.
-     - **`6-Class Accuracy`:** Tỷ lệ phân loại đúng lớp lỗi (`open`, `short`, `mousebite`, `spur`, `spurious_copper`, `pinhole`) thuần bằng luật hình học–tô-pô ($\Delta N_{\text{cc}}$, độ chồng lấp biên, độ tròn, tự động nhận diện cực tính đồng tối/sáng) trên các hộp TP khớp được.
-     - **Semi-Synthetic Perturbation trên 12 `template` DeepPCB thật:** Áp dụng biến đổi hình học biết trước $H_{\text{gt}}$ (dịch chuyển lẻ pixel, xoay $\pm 1.5^\circ$, co giãn $1.005$, gradient sáng + nhiễu) để đo chính xác `Semi-Synth Align RMSE (px)` và `Clean Pixel/Image FPR`.
+     - **`6-Class Accuracy`:** Tỷ lệ phân loại đúng lớp lỗi (`open`, `short`, `mousebite`, `spur`, `spurious_copper`, `pinhole`) trên các hộp TP khớp được, thuần bằng luật hình học–tô-pô: biến thiên số thành phần liên thông $\Delta N _ {\text{cc}}$, độ chồng lấp biên, độ tròn và cực tính đồng tối/sáng tự động nhận diện.
+     - **Semi-Synthetic Perturbation trên 12 `template` DeepPCB thật:** Áp dụng biến đổi hình học biết trước $H _ {\text{gt}}$ (dịch chuyển lẻ pixel, xoay $\pm 1.5^\circ$, co giãn `1.005×`, gradient sáng + nhiễu) để đo chính xác `Semi-Synth Align RMSE (px)` và `Clean Pixel/Image FPR`.
 
 ---
 
